@@ -1,0 +1,93 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<?import javafx.geometry.Insets?>
+<?import javafx.scene.control.*?>
+<?import javafx.scene.layout.*?>
+
+<BorderPane prefWidth="950.0" prefHeight="620.0"
+            xmlns="http://javafx.com/javafx/23"
+            xmlns:fx="http://javafx.com/fxml/1"
+            fx:controller="ma.emsi.objetsperdus.controller.EtudiantController">
+
+    <!-- En-tête -->
+    <top>
+        <HBox alignment="CENTER_LEFT" spacing="15.0" style="-fx-background-color: #1f3a52; -fx-padding: 12 20 12 20;">
+            <Button text="← Accueil" onAction="#retourAccueil"/>
+            <Label text="Espace Étudiant — Objets Perdus (EMSI)"
+                   style="-fx-text-fill: white; -fx-font-size: 18px; -fx-font-weight: bold;"/>
+        </HBox>
+    </top>
+
+    <!-- Onglets : Consultation & Recherche / Déclaration -->
+    <center>
+        <TabPane tabClosingPolicy="UNAVAILABLE">
+
+            <!-- Onglet 1 : Consulter & Rechercher -->
+            <Tab text="Objets trouvés &amp; Recherche">
+                <VBox spacing="12.0">
+                    <padding>
+                        <Insets top="15.0" right="20.0" bottom="15.0" left="20.0"/>
+                    </padding>
+
+                    <HBox spacing="10.0" alignment="CENTER_LEFT">
+                        <TextField fx:id="searchField" promptText="Rechercher par réf (ex: 0042), marque, lieu..." prefWidth="340.0"/>
+                        <ComboBox fx:id="filtreCategorie" prefWidth="160.0"/>
+                        <Button text="Filtrer" onAction="#filtrerObjets"/>
+                        <Label fx:id="statusLabel" text="5 objet(s) trouvé(s)" style="-fx-text-fill: #555555;"/>
+                    </HBox>
+
+                    <TableView fx:id="tableObjets" VBox.vgrow="ALWAYS">
+                        <columns>
+                            <TableColumn fx:id="colDetails" text="Détails de l'objet (Réf | Catégorie | Couleur | Marque | Lieu | Bac | Statut)" prefWidth="880.0"/>
+                        </columns>
+                    </TableView>
+                </VBox>
+            </Tab>
+
+            <!-- Onglet 2 : Déclarer un objet perdu -->
+            <Tab text="Déclarer un objet perdu">
+                <VBox spacing="12.0" maxWidth="550.0">
+                    <padding>
+                        <Insets top="20.0" right="25.0" bottom="20.0" left="25.0"/>
+                    </padding>
+
+                    <Label text="Formulaire de déclaration" style="-fx-font-size: 16px; -fx-font-weight: bold;"/>
+
+                    <GridPane hgap="12.0" vgap="12.0">
+                        <Label text="Catégorie *" GridPane.rowIndex="0" GridPane.columnIndex="0"/>
+                        <VBox spacing="6.0" GridPane.rowIndex="0" GridPane.columnIndex="1">
+                            <ComboBox fx:id="declCategorie" prefWidth="280.0"/>
+                            <TextField fx:id="declCategorieAutre"
+                                       promptText="Précisez le nom de l'objet..."
+                                       prefWidth="280.0"
+                                       visible="false" managed="false"/>
+                        </VBox>
+
+                        <Label text="Couleur" GridPane.rowIndex="1" GridPane.columnIndex="0"/>
+                        <TextField fx:id="declCouleur" promptText="Ex: Noir, Bleu..." GridPane.rowIndex="1" GridPane.columnIndex="1"/>
+
+                        <Label text="Marque" GridPane.rowIndex="2" GridPane.columnIndex="0"/>
+                        <TextField fx:id="declMarque" promptText="Ex: Samsung, Apple..." GridPane.rowIndex="2" GridPane.columnIndex="1"/>
+
+                        <Label text="Lieu approximatif" GridPane.rowIndex="3" GridPane.columnIndex="0"/>
+                        <TextField fx:id="declLieu" promptText="Ex: Salle B12, Cafétéria..." GridPane.rowIndex="3" GridPane.columnIndex="1"/>
+
+                        <Label text="Date de perte" GridPane.rowIndex="4" GridPane.columnIndex="0"/>
+                        <DatePicker fx:id="declDate" prefWidth="280.0" GridPane.rowIndex="4" GridPane.columnIndex="1"/>
+
+                        <Label text="Description *" GridPane.rowIndex="5" GridPane.columnIndex="0"/>
+                        <TextArea fx:id="declDescription" promptText="Signe particulier, pochette, autocollant..."
+                                  prefRowCount="4" prefWidth="280.0" GridPane.rowIndex="5" GridPane.columnIndex="1"/>
+                    </GridPane>
+
+                    <Button text="Enregistrer la déclaration" onAction="#declarerObjetPerdu"
+                            style="-fx-background-color: #2c7a7b; -fx-text-fill: white; -fx-font-weight: bold;"
+                            prefWidth="220.0" prefHeight="36.0"/>
+
+                    <Label fx:id="declMessageLabel" text=""/>
+                </VBox>
+            </Tab>
+
+        </TabPane>
+    </center>
+</BorderPane>

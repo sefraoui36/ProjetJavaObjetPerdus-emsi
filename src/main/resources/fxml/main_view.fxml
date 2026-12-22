@@ -7,7 +7,8 @@
 
 <VBox alignment="CENTER" spacing="18.0" prefWidth="800.0" prefHeight="500.0"
       xmlns="http://javafx.com/javafx/23"
-      xmlns:fx="http://javafx.com/fxml/1">
+      xmlns:fx="http://javafx.com/fxml/1"
+      fx:controller="ma.emsi.objetsperdus.controller.MainController">
     <padding>
         <Insets top="40.0" right="40.0" bottom="40.0" left="40.0"/>
     </padding>
@@ -18,6 +19,6 @@
     <Label text="Choisissez votre espace :"
            style="-fx-font-size: 14px; -fx-text-fill: #555555;"/>
 
-    <Button text="Espace Étudiant" prefWidth="220.0" prefHeight="40.0"/>
-    <Button text="Espace Agent" prefWidth="220.0" prefHeight="40.0"/>
+    <Button text="Espace Étudiant" onAction="#ouvrirEspaceEtudiant" prefWidth="220.0" prefHeight="40.0"/>
+    <Button text="Espace Agent" onAction="#ouvrirEspaceAgent" prefWidth="220.0" prefHeight="40.0"/>
 </VBox>
