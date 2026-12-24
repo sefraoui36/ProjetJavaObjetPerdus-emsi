@@ -5,9 +5,14 @@ import javafx.collections.FXCollections;
 import javafx.collections.ObservableList;
 import javafx.fxml.FXML;
 import javafx.scene.control.*;
+import javafx.stage.FileChooser;
+import ma.emsi.objetsperdus.model.ObjetTrouve;
+import ma.emsi.objetsperdus.service.ObjetTrouveService;
 import ma.emsi.objetsperdus.util.SceneManager;
 
+import java.io.File;
 import java.time.LocalDate;
+import java.time.LocalDateTime;
 
 public class AgentController {
 
@@ -23,6 +28,10 @@ public class AgentController {
     @FXML private TextArea objDescription;
     @FXML private CheckBox depotGroupeCheck;
     @FXML private Label agentMessageLabel;
+
+    // Nouveaux champs IA
+    @FXML private TextField objPhotoPath;
+    @FXML private Label iaMessageLabel;
 
     // Recherche rapide par fin de référence
     @FXML private TextField refSearchField;
@@ -42,28 +51,17 @@ public class AgentController {
     // Top 3 Matching
     @FXML private ListView<String> top3MatchingList;
 
-    private int compteurRef = 46;
     private String dernierLieu = "";
     private LocalDate derniereDate = LocalDate.now();
 
-    private final ObservableList<String> inventaire = FXCollections.observableArrayList(
-            "OBJ-0041 | CHARGEUR | Noir | Samsung | Salle B12 | Bac A - Électronique | DISPONIBLE",
-            "OBJ-0042 | ECOUTEURS | Blanc | Apple | Cafétéria | Bac A - Électronique | DISPONIBLE",
-            "OBJ-0043 | CLES | Gris | - | Amphi 1 | Casier B - Documents/Clés | DISPONIBLE",
-            "OBJ-0044 | VETEMENT | Bleu | Zara | Bibliothèque | Bac C - Vêtements | EN_VERIFICATION",
-            "OBJ-0045 | POCHETTE | Noir | Eastpak | Salle C04 | Casier B - Documents/Clés | DISPONIBLE"
-    );
-
+    private final ObservableList<String> inventaire = FXCollections.observableArrayList();
     private final ObservableList<String> journalDuJour = FXCollections.observableArrayList(
-            "[08:30] Ouverture de poste — 5 objets en stock.",
-            "[09:10] Réclamation en attente sur OBJ-0044 (Vêtement bleu)."
+            "[08:30] Ouverture de poste — chargement de l'inventaire."
     );
-
     private final ObservableList<String> reclamations = FXCollections.observableArrayList(
             "REC-01 | OBJ-0044 (Vêtement bleu) | Par: Ali Benali | Justif: Veste Zara bleue taille M avec badge",
             "REC-02 | OBJ-0041 (Chargeur noir) | Par: Sara Idrissi | Justif: Chargeur Samsung 45W avec scotch rouge"
     );
-
     private final ObservableList<String> top3Matching = FXCollections.observableArrayList(
             "1. 92% — OBJ-0041 (Chargeur Samsung noir, Salle B12) ↔ Déclaration: Chargeur Samsung perdu hier B12",
             "2. 81% — OBJ-0042 (Écouteurs Apple blancs, Cafétéria) ↔ Déclaration: AirPods blancs perdus pause midi",
@@ -81,13 +79,14 @@ public class AgentController {
         objDate.setValue(LocalDate.now());
 
         colInventaire.setCellValueFactory(data -> new SimpleStringProperty(data.getValue()));
-        tableInventaire.setItems(FXCollections.observableArrayList(inventaire));
+        tableInventaire.setItems(inventaire);
         journalList.setItems(journalDuJour);
 
-        // Recherche en temps réel par fin de référence
+        // Charger les vrais objets depuis la base de données
+        chargerInventaire();
+
         refSearchField.textProperty().addListener((obs, oldVal, newVal) -> rechercherParRef());
 
-        // Afficher/cacher les champs personnalisés pour "AUTRES"
         objCategorie.valueProperty().addListener((obs, oldVal, newVal) -> {
             boolean estAutre = "AUTRES".equals(newVal);
             objCategorieAutre.setVisible(estAutre);
@@ -102,9 +101,70 @@ public class AgentController {
             if (!estAutre) objBacAutre.clear();
         });
 
-        // Chargement Réclamations & Top 3 Matching
         reclamationsList.setItems(reclamations);
         top3MatchingList.setItems(top3Matching);
+    }
+
+    // --- Charger l'inventaire depuis la base ---
+    private void chargerInventaire() {
+        try {
+            ObjetTrouveService service = new ObjetTrouveService();
+            inventaire.clear();
+            for (ObjetTrouve o : service.listerTous()) {
+                inventaire.add(o.getReference() + " | " + o.getCategorie() + " | "
+                        + (o.getCouleur() == null || o.getCouleur().isBlank() ? "-" : o.getCouleur()) + " | "
+                        + (o.getMarque() == null || o.getMarque().isBlank() ? "-" : o.getMarque()) + " | "
+                        + (o.getLieu() == null || o.getLieu().isBlank() ? "-" : o.getLieu()) + " | "
+                        + o.getStatut());
+            }
+            tableInventaire.setItems(FXCollections.observableArrayList(inventaire));
+        } catch (Exception e) {
+            if (agentMessageLabel != null) {
+                agentMessageLabel.setStyle("-fx-text-fill: #c0392b;");
+                agentMessageLabel.setText("Erreur chargement : " + e.getMessage());
+            }
+        }
+    }
+
+    // --- Analyser la photo avec l'IA ---
+    @FXML
+    private void analyserPhoto() {
+        FileChooser chooser = new FileChooser();
+        chooser.getExtensionFilters().add(
+                new FileChooser.ExtensionFilter("Images", "*.jpg", "*.png", "*.jpeg")
+        );
+        File photo = chooser.showOpenDialog(null);
+        if (photo == null) return;
+
+        try {
+            ObjetTrouveService service = new ObjetTrouveService();
+            ObjetTrouve obj = service.preRemplirParIA(photo);
+
+            if (obj.getCategorie() != null && !obj.getCategorie().isBlank()) {
+                objCategorie.setValue(obj.getCategorie());
+            }
+            objCouleur.setText(obj.getCouleur());
+            objMarque.setText(obj.getMarque());
+            objDescription.setText(obj.getDescription());
+            if (objPhotoPath != null) objPhotoPath.setText(photo.getAbsolutePath());
+
+            if (obj.getDescription() != null && obj.getDescription().contains("IA indisponible")) {
+                if (iaMessageLabel != null) {
+                    iaMessageLabel.setStyle("-fx-text-fill: #d35400;");
+                    iaMessageLabel.setText("IA indisponible : saisie manuelle requise.");
+                }
+            } else {
+                if (iaMessageLabel != null) {
+                    iaMessageLabel.setStyle("-fx-text-fill: #27ae60;");
+                    iaMessageLabel.setText("Photo analysée : champs pré-remplis (modifiables).");
+                }
+            }
+        } catch (Exception e) {
+            if (iaMessageLabel != null) {
+                iaMessageLabel.setStyle("-fx-text-fill: #c0392b;");
+                iaMessageLabel.setText("Erreur IA : " + e.getMessage());
+            }
+        }
     }
 
     // --- Presets rapides ---
@@ -132,7 +192,7 @@ public class AgentController {
         objDescription.setText("Gourde / bouteille réutilisable");
     }
 
-    // --- Enregistrement Objet Trouvé ---
+    // --- Enregistrement Objet Trouvé (vrai insert en base) ---
     @FXML
     private void enregistrerObjet() {
         if (objCategorie.getValue() == null || objBac.getValue() == null) {
@@ -156,40 +216,52 @@ public class AgentController {
             bacFinal = objBacAutre.getText().trim();
         }
 
-        String ref = String.format("OBJ-%04d", compteurRef++);
-        String couleur = objCouleur.getText().isBlank() ? "-" : objCouleur.getText().trim();
-        String marque = objMarque.getText().isBlank() ? "-" : objMarque.getText().trim();
-        String lieu = objLieu.getText().isBlank() ? "-" : objLieu.getText().trim();
-        LocalDate date = objDate.getValue() == null ? LocalDate.now() : objDate.getValue();
+        ObjetTrouve obj = new ObjetTrouve();
+        obj.setCategorie(categorieFinale);
+        obj.setCouleur(objCouleur.getText().trim());
+        obj.setMarque(objMarque.getText().trim());
+        obj.setLieu(objLieu.getText().trim());
+        obj.setDescription(objDescription.getText().trim());
+        obj.setPhotoPath(objPhotoPath != null ? objPhotoPath.getText() : "");
+        obj.setDateDepot(objDate.getValue() != null
+                ? objDate.getValue().atStartOfDay()
+                : LocalDateTime.now());
+        obj.setStatut("DISPONIBLE");
 
-        String ligne = ref + " | " + categorieFinale + " | " + couleur + " | "
-                + marque + " | " + lieu + " | " + bacFinal + " | DISPONIBLE";
+        try {
+            ObjetTrouveService service = new ObjetTrouveService();
+            service.enregistrerObjet(obj);
 
-        inventaire.add(0, ligne);
-        rechercherParRef();
-        journalDuJour.add(0, "[Nouveau] " + ref + " enregistré (" + categorieFinale + " → " + bacFinal + ")");
+            chargerInventaire();
+            journalDuJour.add(0, "[Nouveau] " + obj.getReference() + " enregistré (" + categorieFinale + " → " + bacFinal + ")");
 
-        agentMessageLabel.setStyle("-fx-text-fill: #27ae60;");
-        agentMessageLabel.setText("Enregistré : " + ref + " rangé dans " + bacFinal);
+            agentMessageLabel.setStyle("-fx-text-fill: #27ae60;");
+            agentMessageLabel.setText("Enregistré : " + obj.getReference() + " rangé dans " + bacFinal);
 
-        if (depotGroupeCheck.isSelected()) {
-            dernierLieu = objLieu.getText();
-            derniereDate = date;
-            objCouleur.clear();
-            objMarque.clear();
-            objDescription.clear();
-            objCategorieAutre.clear();
-            objBacAutre.clear();
-            objLieu.setText(dernierLieu);
-            objDate.setValue(derniereDate);
-        } else {
-            objCouleur.clear();
-            objMarque.clear();
-            objLieu.clear();
-            objDescription.clear();
-            objCategorieAutre.clear();
-            objBacAutre.clear();
-            objDate.setValue(LocalDate.now());
+            if (depotGroupeCheck.isSelected()) {
+                dernierLieu = objLieu.getText();
+                derniereDate = objDate.getValue();
+                objCouleur.clear();
+                objMarque.clear();
+                objDescription.clear();
+                objCategorieAutre.clear();
+                objBacAutre.clear();
+                if (objPhotoPath != null) objPhotoPath.clear();
+                objLieu.setText(dernierLieu);
+                objDate.setValue(derniereDate);
+            } else {
+                objCouleur.clear();
+                objMarque.clear();
+                objLieu.clear();
+                objDescription.clear();
+                objCategorieAutre.clear();
+                objBacAutre.clear();
+                if (objPhotoPath != null) objPhotoPath.clear();
+                objDate.setValue(LocalDate.now());
+            }
+        } catch (Exception e) {
+            agentMessageLabel.setStyle("-fx-text-fill: #c0392b;");
+            agentMessageLabel.setText("Erreur enregistrement : " + e.getMessage());
         }
     }
 
