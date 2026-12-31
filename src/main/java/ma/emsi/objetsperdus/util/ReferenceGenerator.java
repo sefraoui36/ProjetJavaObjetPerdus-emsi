@@ -1,4 +1,4 @@
-﻿package ma.emsi.objetsperdus.util;
+package ma.emsi.objetsperdus.util;
 
 public class ReferenceGenerator {
     public static String format(int numero) {

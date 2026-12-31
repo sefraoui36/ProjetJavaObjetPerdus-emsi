@@ -1,4 +1,4 @@
-﻿package ma.emsi.objetsperdus.model;
+package ma.emsi.objetsperdus.model;
 
 import java.time.LocalDateTime;
 

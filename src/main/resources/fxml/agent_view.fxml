@@ -24,7 +24,7 @@
 
             <!-- Onglet 1 : Enregistrer un objet trouvé -->
             <Tab text="Enregistrer un objet trouvé">
-                <VBox spacing="12.0">
+                <ScrollPane fitToWidth="true"><VBox spacing="10.0">
                     <padding>
                         <Insets top="15.0" right="25.0" bottom="15.0" left="25.0"/>
                     </padding>
@@ -37,7 +37,12 @@
                         <Button text="Gourde" onAction="#presetGourde"/>
                     </HBox>
 
-                    <Separator/>
+                    <HBox spacing="8" alignment="CENTER_LEFT">
+                        <Button text="Choisir une photo *" onAction="#choisirPhoto"/>
+                        <TextField fx:id="objPhotoPath" editable="false" prefWidth="300" promptText="JPEG ou PNG • 8 Mo max pour Gemini"/>
+                        <Button fx:id="analyseBouton" text="Envoyer à Gemini pour analyse" onAction="#analyserPhoto"/>
+                    </HBox>
+                    <Label fx:id="iaMessageLabel" text="Saisie manuelle possible. Évitez les photos contenant des données personnelles."/>
 
                     <GridPane hgap="12.0" vgap="10.0" maxWidth="600.0">
                         <Label text="Catégorie *" GridPane.rowIndex="0" GridPane.columnIndex="0"/>
@@ -82,7 +87,7 @@
 
                     <Label fx:id="agentMessageLabel" text=""/>
                 </VBox>
-            </Tab>
+            </ScrollPane></Tab>
 
             <!-- Onglet 2 : Stock & Recherche rapide -->
             <Tab text="Stock &amp; Recherche par réf.">
@@ -123,7 +128,9 @@
                     </padding>
 
                     <Label text="Réclamations en attente" style="-fx-font-size: 16px; -fx-font-weight: bold;"/>
-                    <ListView fx:id="reclamationsList" prefHeight="200.0"/>
+                    <ListView fx:id="reclamationsList" prefHeight="125.0"/>
+                    <Button fx:id="questionsBouton" text="Générer les questions avec Gemini (fiche objet)" onAction="#genererQuestions"/>
+                    <Label fx:id="questionsLabel" wrapText="true" minHeight="-Infinity"/>
 
                     <Label text="Checklist anti-erreur (à vérifier avant remise) :" style="-fx-font-weight: bold;"/>
                     <HBox spacing="20.0">
