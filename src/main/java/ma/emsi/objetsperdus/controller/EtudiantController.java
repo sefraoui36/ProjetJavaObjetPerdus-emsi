@@ -7,8 +7,14 @@ import javafx.scene.control.*;
 import ma.emsi.objetsperdus.util.SceneManager;
 
 import java.time.LocalDate;
+import ma.emsi.objetsperdus.service.AssistantIAImpl;
+import java.text.Normalizer;
+import java.util.Locale;
 
 public class EtudiantController {
+
+    @FXML private Button rechercheBouton;
+    @FXML private Label rechercheMessage;
 
     // Barre de recherche & filtres
     @FXML private TextField searchField;
@@ -69,6 +75,32 @@ public class EtudiantController {
     }
 
     @FXML
+    private void rechercherIA() {
+        String phrase = searchField.getText().strip();
+        if (phrase.isEmpty()) {
+            rechercheMessage.setText("Écrivez une phrase dans la barre de recherche.");
+            return;
+        }
+        String initiale = filtreCategorie.getValue();
+        rechercheMessage.setText("Interprétation en cours…");
+        TacheIA.lancer(rechercheBouton, () -> new AssistantIAImpl().interpreter(phrase), c -> {
+            if (!phrase.equals(searchField.getText().strip()) || !initiale.equals(filtreCategorie.getValue())) {
+                rechercheMessage.setText("Recherche modifiée, relancez l’interprétation.");
+                return;
+            }
+            filtreCategorie.setValue(c.categorie().isEmpty() ? "TOUTES" : c.categorie());
+            searchField.setText(String.join(" ", c.reference(), c.couleur(), c.marque(), c.lieu())
+                    .strip().replaceAll(" +", " "));
+            rechercheMessage.setText("Critères modifiables dans la barre de recherche.");
+        }, () -> rechercheMessage.setText("IA indisponible ou phrase imprécise. Essayez des mots-clés."));
+    }
+
+    static String normaliser(String texte) {
+        return Normalizer.normalize(texte.toLowerCase(Locale.ROOT), Normalizer.Form.NFD)
+                .replaceAll("\\p{M}+", "");
+    }
+
+    @FXML
     private void filtrerObjets() {
         String query = searchField.getText() == null ? "" : searchField.getText().trim().toLowerCase();
         String cat = filtreCategorie.getValue();
@@ -76,7 +108,8 @@ public class EtudiantController {
         ObservableList<String> filtres = FXCollections.observableArrayList();
         for (String obj : tousLesObjets) {
             boolean matchCat = "TOUTES".equals(cat) || obj.toUpperCase().contains("| " + cat + " |");
-            boolean matchText = query.isEmpty() || obj.toLowerCase().contains(query);
+            String ligne = normaliser(obj);
+            boolean matchText = java.util.Arrays.stream(normaliser(query).split("\\s+")).allMatch(ligne::contains);
             if (matchCat && matchText) {
                 filtres.add(obj);
             }

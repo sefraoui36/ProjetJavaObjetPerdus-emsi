@@ -1,4 +1,4 @@
-﻿package ma.emsi.objetsperdus.dao;
+package ma.emsi.objetsperdus.dao;
 
 import ma.emsi.objetsperdus.config.DatabaseConfig;
 import ma.emsi.objetsperdus.model.ObjetTrouve;

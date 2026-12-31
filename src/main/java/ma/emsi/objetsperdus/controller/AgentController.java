@@ -10,6 +10,8 @@ import ma.emsi.objetsperdus.model.ObjetTrouve;
 import ma.emsi.objetsperdus.service.ObjetTrouveService;
 import ma.emsi.objetsperdus.util.SceneManager;
 
+import ma.emsi.objetsperdus.service.AssistantIAImpl;
+import ma.emsi.objetsperdus.service.AssistantIAService;
 import java.io.File;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
@@ -29,7 +31,11 @@ public class AgentController {
     @FXML private CheckBox depotGroupeCheck;
     @FXML private Label agentMessageLabel;
 
-    // Nouveaux champs IA
+    private final AssistantIAService ia = new AssistantIAImpl();
+    private final java.util.Map<String, ObjetTrouve> fiches = new java.util.HashMap<>();
+    @FXML private Button analyseBouton, questionsBouton;
+    @FXML private Label questionsLabel;
+    private static final String SECOURS = "Quelle est sa couleur exacte ? Quelle marque porte-t-il ? Quel détail le distingue ?";
     @FXML private TextField objPhotoPath;
     @FXML private Label iaMessageLabel;
 
@@ -102,6 +108,12 @@ public class AgentController {
         });
 
         reclamationsList.setItems(reclamations);
+        reclamationsList.getSelectionModel().selectedItemProperty().addListener((obs, avant, apres) -> {
+            questionsLabel.setText(SECOURS);
+            checkCouleur.setSelected(false);
+            checkMarque.setSelected(false);
+            checkSigne.setSelected(false);
+        });
         top3MatchingList.setItems(top3Matching);
     }
 
@@ -110,7 +122,9 @@ public class AgentController {
         try {
             ObjetTrouveService service = new ObjetTrouveService();
             inventaire.clear();
+            fiches.clear();
             for (ObjetTrouve o : service.listerTous()) {
+                fiches.put(o.getReference(), o);
                 inventaire.add(o.getReference() + " | " + o.getCategorie() + " | "
                         + (o.getCouleur() == null || o.getCouleur().isBlank() ? "-" : o.getCouleur()) + " | "
                         + (o.getMarque() == null || o.getMarque().isBlank() ? "-" : o.getMarque()) + " | "
@@ -126,45 +140,56 @@ public class AgentController {
         }
     }
 
-    // --- Analyser la photo avec l'IA ---
+    @FXML
+    private void choisirPhoto() {
+        FileChooser choix = new FileChooser();
+        choix.getExtensionFilters().add(new FileChooser.ExtensionFilter("Images", "*.jpg", "*.jpeg", "*.png"));
+        File fichier = choix.showOpenDialog(objPhotoPath.getScene().getWindow());
+        if (fichier == null) return;
+        objPhotoPath.setText(fichier.getAbsolutePath());
+        iaMessageLabel.setText("Photo jointe. Vérifiez les champs ou lancez l’analyse pour compléter les champs vides.");
+    }
+
     @FXML
     private void analyserPhoto() {
-        FileChooser chooser = new FileChooser();
-        chooser.getExtensionFilters().add(
-                new FileChooser.ExtensionFilter("Images", "*.jpg", "*.png", "*.jpeg")
-        );
-        File photo = chooser.showOpenDialog(null);
-        if (photo == null) return;
-
-        try {
-            ObjetTrouveService service = new ObjetTrouveService();
-            ObjetTrouve obj = service.preRemplirParIA(photo);
-
-            if (obj.getCategorie() != null && !obj.getCategorie().isBlank()) {
-                objCategorie.setValue(obj.getCategorie());
-            }
-            objCouleur.setText(obj.getCouleur());
-            objMarque.setText(obj.getMarque());
-            objDescription.setText(obj.getDescription());
-            if (objPhotoPath != null) objPhotoPath.setText(photo.getAbsolutePath());
-
-            if (obj.getDescription() != null && obj.getDescription().contains("IA indisponible")) {
-                if (iaMessageLabel != null) {
-                    iaMessageLabel.setStyle("-fx-text-fill: #d35400;");
-                    iaMessageLabel.setText("IA indisponible : saisie manuelle requise.");
-                }
-            } else {
-                if (iaMessageLabel != null) {
-                    iaMessageLabel.setStyle("-fx-text-fill: #27ae60;");
-                    iaMessageLabel.setText("Photo analysée : champs pré-remplis (modifiables).");
-                }
-            }
-        } catch (Exception e) {
-            if (iaMessageLabel != null) {
-                iaMessageLabel.setStyle("-fx-text-fill: #c0392b;");
-                iaMessageLabel.setText("Erreur IA : " + e.getMessage());
-            }
+        String chemin = objPhotoPath.getText();
+        if (chemin.isBlank()) {
+            iaMessageLabel.setText("Choisissez une photo avant l’analyse.");
+            return;
         }
+        iaMessageLabel.setText("Analyse en cours…");
+        TacheIA.lancer(analyseBouton, () -> new ObjetTrouveService(ia).preRemplirParIA(new File(chemin)), o -> {
+            if (!chemin.equals(objPhotoPath.getText())) return;
+            if (objCategorie.getValue() == null && !o.getCategorie().isBlank()) objCategorie.setValue(o.getCategorie());
+            if (objCouleur.getText().isBlank()) objCouleur.setText(o.getCouleur());
+            if (objMarque.getText().isBlank()) objMarque.setText(o.getMarque());
+            if (objDescription.getText().isBlank()) objDescription.setText(o.getDescription());
+            iaMessageLabel.setText("Champs vides complétés. Vérifiez et corrigez avant d’enregistrer.");
+        }, () -> {
+            if (chemin.equals(objPhotoPath.getText()))
+                iaMessageLabel.setText("Analyse impossible. Vérifiez la photo, la clé ou le réseau. Saisie manuelle disponible.");
+        });
+    }
+
+    @FXML
+    private void genererQuestions() {
+        var selection = reclamationsList.getSelectionModel();
+        String ligne = selection.getSelectedItem();
+        if (ligne == null) {
+            questionsLabel.setText("Sélectionnez une réclamation.");
+            return;
+        }
+        // Exclure le nom et la justification du demandeur.
+        String objet = ligne.split("[|]")[1].trim();
+        ObjetTrouve o = fiches.get(objet.split(" ")[0]);
+        String fiche = o == null ? objet : "%s, %s, %s, %s".formatted(
+                o.getCategorie(), o.getCouleur(), o.getMarque(), o.getDescription());
+        questionsLabel.setText("Préparation des questions…");
+        TacheIA.lancer(questionsBouton, () -> ia.questions(fiche), questions -> {
+            if (ligne.equals(selection.getSelectedItem())) questionsLabel.setText(String.join("\n", questions));
+        }, () -> {
+            if (ligne.equals(selection.getSelectedItem())) questionsLabel.setText("Mode manuel • " + SECOURS);
+        });
     }
 
     // --- Presets rapides ---
@@ -238,6 +263,7 @@ public class AgentController {
             agentMessageLabel.setStyle("-fx-text-fill: #27ae60;");
             agentMessageLabel.setText("Enregistré : " + obj.getReference() + " rangé dans " + bacFinal);
 
+            iaMessageLabel.setText("");
             if (depotGroupeCheck.isSelected()) {
                 dernierLieu = objLieu.getText();
                 derniereDate = objDate.getValue();

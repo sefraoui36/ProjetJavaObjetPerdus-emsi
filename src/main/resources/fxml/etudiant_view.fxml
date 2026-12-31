@@ -36,6 +36,10 @@
                         <Label fx:id="statusLabel" text="5 objet(s) trouvé(s)" style="-fx-text-fill: #555555;"/>
                     </HBox>
 
+                    <HBox spacing="10" alignment="CENTER_LEFT">
+                        <Button fx:id="rechercheBouton" text="Interpréter la recherche avec Gemini" onAction="#rechercherIA"/>
+                        <Label fx:id="rechercheMessage" text="Ex. J’ai perdu mes écouteurs blancs à la cafétéria."/>
+                    </HBox>
                     <TableView fx:id="tableObjets" VBox.vgrow="ALWAYS">
                         <columns>
                             <TableColumn fx:id="colDetails" text="Détails de l'objet (Réf | Catégorie | Couleur | Marque | Lieu | Bac | Statut)" prefWidth="880.0"/>
