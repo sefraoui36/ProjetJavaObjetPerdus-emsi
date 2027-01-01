@@ -57,4 +57,12 @@ public class ObjetTrouveService {
     public ObjetTrouve preRemplirParIA(File photo) throws Exception {
         return iaService.analyserPhoto(photo);
     }
+
+    public List<ObjetTrouve> rechercher(String categorie, String lieu, java.time.LocalDate date) throws SQLException {
+        return dao.rechercher(categorie, lieu, date);
+    }
+
+    public List<String> historique(int objetId) throws SQLException {
+        return dao.historique(objetId);
+    }
 }
