@@ -61,4 +61,27 @@ public class ObjetTrouveDAO {
             ps.executeUpdate();
         }
     }
+
+    public ObjetTrouve findById(int id) throws SQLException {
+        return findAll().stream().filter(o -> o.getId() == id).findFirst().orElse(null);
+    }
+
+    /** Un filtre null ou vide est ignoré. */
+    public List<ObjetTrouve> rechercher(String categorie, String lieu, java.time.LocalDate date) throws SQLException {
+        return findAll().stream()
+                .filter(o -> categorie == null || categorie.isBlank() || categorie.equalsIgnoreCase(o.getCategorie()))
+                .filter(o -> lieu == null || lieu.isBlank()
+                        || (o.getLieu() != null && o.getLieu().toLowerCase().contains(lieu.toLowerCase())))
+                .filter(o -> date == null || date.equals(o.getDateDepot().toLocalDate()))
+                .toList();
+    }
+
+    public void ajouterHistorique(int objetId, String action) throws SQLException {
+        Db.modifier("INSERT INTO historique (objet_trouve_id, action) VALUES (?, ?)", objetId, action);
+    }
+
+    public List<String> historique(int objetId) throws SQLException {
+        return Db.lister("SELECT date_action, action FROM historique WHERE objet_trouve_id = ? ORDER BY id",
+                r -> r.getString(1) + " - " + r.getString(2), objetId);
+    }
 }

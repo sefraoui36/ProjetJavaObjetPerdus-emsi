@@ -1,0 +1,62 @@
+CREATE DATABASE IF NOT EXISTS objets_perdus_emsi CHARACTER SET utf8mb4;
+USE objets_perdus_emsi;
+
+CREATE TABLE IF NOT EXISTS utilisateur (
+  id INT AUTO_INCREMENT PRIMARY KEY,
+  nom VARCHAR(100) NOT NULL,
+  email VARCHAR(150) NOT NULL UNIQUE,
+  role VARCHAR(20) NOT NULL
+);
+CREATE TABLE IF NOT EXISTS lieu (
+  id INT AUTO_INCREMENT PRIMARY KEY,
+  nom VARCHAR(100) NOT NULL UNIQUE
+);
+CREATE TABLE IF NOT EXISTS objet_trouve (
+  id INT AUTO_INCREMENT PRIMARY KEY,
+  reference VARCHAR(20) NOT NULL UNIQUE,
+  categorie VARCHAR(100) NOT NULL,
+  couleur VARCHAR(500),
+  marque VARCHAR(500),
+  description TEXT,
+  photo_path VARCHAR(500),
+  lieu VARCHAR(150),
+  date_depot DATETIME NOT NULL,
+  statut VARCHAR(20) NOT NULL DEFAULT 'DISPONIBLE'
+);
+CREATE TABLE IF NOT EXISTS objet_perdu (
+  id INT AUTO_INCREMENT PRIMARY KEY,
+  etudiant_id INT NOT NULL,
+  categorie VARCHAR(100) NOT NULL,
+  couleur VARCHAR(500),
+  marque VARCHAR(500),
+  description TEXT,
+  lieu VARCHAR(150),
+  date_perte DATE NOT NULL,
+  statut VARCHAR(20) NOT NULL DEFAULT 'EN_RECHERCHE',
+  FOREIGN KEY (etudiant_id) REFERENCES utilisateur(id)
+);
+CREATE TABLE IF NOT EXISTS reclamation (
+  id INT AUTO_INCREMENT PRIMARY KEY,
+  objet_trouve_id INT NOT NULL,
+  etudiant_id INT NOT NULL,
+  justification TEXT NOT NULL,
+  date_reclamation DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  statut VARCHAR(20) NOT NULL DEFAULT 'EN_ATTENTE',
+  FOREIGN KEY (objet_trouve_id) REFERENCES objet_trouve(id),
+  FOREIGN KEY (etudiant_id) REFERENCES utilisateur(id)
+);
+CREATE TABLE IF NOT EXISTS restitution (
+  id INT AUTO_INCREMENT PRIMARY KEY,
+  reclamation_id INT NOT NULL UNIQUE,
+  type_piece VARCHAR(10) NOT NULL,
+  numero_piece VARCHAR(30) NOT NULL,
+  date_restitution DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  FOREIGN KEY (reclamation_id) REFERENCES reclamation(id)
+);
+CREATE TABLE IF NOT EXISTS historique (
+  id INT AUTO_INCREMENT PRIMARY KEY,
+  objet_trouve_id INT NOT NULL,
+  action VARCHAR(100) NOT NULL,
+  date_action DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  FOREIGN KEY (objet_trouve_id) REFERENCES objet_trouve(id)
+);
